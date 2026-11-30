@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wedding Budget</title>
+<style>
+:root{--bg:#faf3f1;--card:#fffdfc;--ink:#4a1c2e;--mute:#86696f;--line:#ecd9d6;--gold:#b8924a;--g:#1f5f6b;--b:#b23a63;--s:#7a6a2f;--ok:#2e7d4f;--bad:#b3261e}
+*{box-sizing:border-box}
+body{margin:0 auto;font:16px/1.4 Georgia,serif;background:var(--bg);color:var(--ink);padding:14px;max-width:980px}
+h1{font-size:32px;margin:2px 0;font-weight:normal;font-style:italic;letter-spacing:.5px}
+header{text-align:center;padding:14px 0 16px;margin-bottom:14px;border-bottom:1px solid var(--gold)}
+.orn{color:var(--gold);font-size:20px}.sub{color:var(--gold);letter-spacing:2px;font-size:13px}
+.cols{display:block}@media(min-width:860px){.cols{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}}
+#login{max-width:360px;margin:8vh auto}#login .card{border-color:var(--gold)}#login input{margin-bottom:10px}
+.out{width:auto;padding:4px 12px;font-size:13px;margin-top:6px}h2{font-size:17px;margin:18px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+input,select,button{font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;width:100%;background:#fff;color:var(--ink)}
+button{background:var(--ink);color:#fff;border:0;font-weight:bold}
+button.l{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:normal}
+.row{display:flex;gap:8px;margin-bottom:8px}.row>*{flex:1;min-width:0}
+.big{font-size:22px;font-weight:bold}.mute{color:var(--mute);font-size:14px}
+.bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--gold)}
+.three{display:flex;gap:8px}.three div{flex:1;padding:8px;border-radius:8px;color:#fff;font-size:14px}.three b{display:block;font-size:16px}
+.tabs{display:flex;gap:6px;margin-bottom:8px}.tabs button{background:#fff;color:var(--ink);border:1px solid var(--line);padding:8px 4px;font-weight:normal}.tabs button.on{background:var(--ink);color:#fff}
+.it{border-bottom:1px solid var(--line);padding:10px 0}.it:last-child{border:0}
+.hd{display:flex;align-items:center;gap:10px;cursor:pointer}.hd .t{flex:1;min-width:0}.hd .r{text-align:right}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}.pill{font-size:12px;color:var(--mute)}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.pn{background:var(--bg);border-radius:8px;padding:10px;margin-top:8px}
+.pay{display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:14px}
+.pay button{width:32px;padding:2px;background:none;color:var(--mute);font-size:18px}
+.cat,.who{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header><div class="orn">♥ ❦ ♥</div><h1>Dewmi &amp; Hashan</h1><div class="sub">WEDDING BUDGET</div>
+<div id="me" class="mute" style="display:none"><span id="mename"></span> <button class="l out" id="logout">Log out</button></div></header>
+<div id="login" style="display:none"><div class="card">
+<div class="mute" style="margin-bottom:8px">Please log in to continue</div>
+<input id="lu" placeholder="User name" autocapitalize="none" autocomplete="username">
+<input id="lp" type="password" placeholder="Password" autocomplete="current-password">
+<div id="le" class="bad" style="margin-bottom:8px"></div><button id="lb">Log in</button></div></div>
+<div id="app" style="display:none"><div class="cols"><div>
+
+<div class="card">
+  <div class="mute">Total budget (Rs.)</div>
+  <input id="budget" type="number" inputmode="numeric" placeholder="e.g. 2000000">
+  <div class="bar"><i id="pb"></i></div>
+  <div class="row"><div><div class="mute">Total cost</div><div class="big" id="cost">0</div></div>
+  <div><div class="mute">Budget left</div><div class="big" id="left">0</div></div></div>
+  <div class="row"><div><div class="mute">Paid so far</div><div class="big ok" id="paid">0</div></div>
+  <div><div class="mute">Still to pay</div><div class="big bad" id="due">0</div></div></div>
+</div>
+
+<div class="three">
+  <div style="background:var(--g)">Groom side<b id="tg">0</b></div>
+  <div style="background:var(--b)">Bride side<b id="tb">0</b></div>
+  <div style="background:var(--s)">Shared<b id="ts">0</b></div>
+</div>
+
+<h2>Who has paid</h2>
+<div class="card"><div id="who"></div></div>
+
+<h2>Add expense</h2>
+<div class="card">
+  <input id="name" placeholder="What? (e.g. Groom suit, Hotel hall)" style="margin-bottom:8px">
+  <div class="row"><input id="amt" type="number" inputmode="numeric" placeholder="Total price Rs.">
+  <select id="side"><option value="g">Groom side</option><option value="b">Bride side</option><option value="s">Shared</option></select></div>
+  <div class="row"><select id="cat"></select><button class="l" id="newcat" style="flex:0 0 auto;width:auto">+ Category</button></div>
+  <div class="row"><input id="adv" type="number" inputmode="numeric" placeholder="Advance paid now (optional)"><select id="advby"></select></div>
+  <button id="add">Add expense</button>
+</div>
+
+</div><div>
+<h2 style="margin-top:0">Expenses</h2>
+<div class="tabs" id="tabs">
+  <button data-f="all" class="on">All</button><button data-f="g">Groom</button><button data-f="b">Bride</button><button data-f="s">Shared</button>
+</div>
+<div class="card" id="list"></div>
+
+<h2>By category</h2>
+<div class="card" id="cats"></div>
+</div></div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+var COL={g:'#1f5f6b',b:'#b23a63',s:'#7a6a2f'},SN={g:'Groom side',b:'Bride side',s:'Shared'};
+var D={budget:0,cats:['Hotel','Groom clothes','Bride clothes','Jewellery','Photography','Food & drinks','Transport','Others'],payers:['Groom','Bride',"Groom's family","Bride's family"],items:[]};
+var filter='all',open=-1;
+function today(){return new Date().toISOString().slice(0,10)}
+function $(i){return document.getElementById(i)}
+function rs(n){return Number(n).toLocaleString('en-LK')}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function paidOf(i){return i.pay.reduce(function(t,p){return t+p.m},0)}
+function opts(){return D.payers.map(function(p){return'<option>'+esc(p)+'</option>'}).join('')}
+function render(){
+  $('budget').value=D.budget||'';
+  var cost=0,paid=0,t={g:0,b:0,s:0},cc={},cp={},by={};
+  D.payers.forEach(function(p){by[p]=0});
+  D.items.forEach(function(i){
+    var pd=paidOf(i);cost+=i.a;paid+=pd;t[i.s]+=i.a;cc[i.c]=(cc[i.c]||0)+i.a;cp[i.c]=(cp[i.c]||0)+pd;
+    i.pay.forEach(function(p){by[p.by]=(by[p.by]||0)+p.m});
+  });
+  var left=D.budget-cost;
+  $('cost').textContent=rs(cost);$('left').textContent=rs(left);$('left').className='big'+(left<0?' bad':'');
+  $('paid').textContent=rs(paid);$('due').textContent=rs(cost-paid);
+  $('pb').style.width=D.budget?Math.min(100,cost/D.budget*100)+'%':'0';$('pb').style.background=left<0?'var(--bad)':'var(--gold)';
+  $('tg').textContent=rs(t.g);$('tb').textContent=rs(t.b);$('ts').textContent=rs(t.s);
+  var w='';Object.keys(by).forEach(function(p){w+='<div class="who"><span>'+esc(p)+'</span><b>'+rs(by[p])+'</b></div>'});
+  $('who').innerHTML=w+'<button class="l" id="newpay" style="margin-top:8px">+ Add person / account</button>';
+  var ca=$('cat').value,ba=$('advby').value;
+  $('cat').innerHTML=D.cats.map(function(c){return'<option>'+esc(c)+'</option>'}).join('');if(ca)$('cat').value=ca;
+  $('advby').innerHTML=opts();if(ba)$('advby').value=ba;
+  var h='';
+  D.items.forEach(function(i,k){
+    if(filter!='all'&&i.s!=filter)return;
+    var pd=paidOf(i),bal=i.a-pd;
+    h+='<div class="it"><div class="hd" data-t="'+k+'"><span class="dot" style="background:'+COL[i.s]+'"></span><div class="t"><div>'+esc(i.n)+'</div><div class="pill">'+SN[i.s]+' · '+esc(i.c)+'</div></div><div class="r"><b>'+rs(i.a)+'</b><div class="pill">Paid '+rs(pd)+' · '+(bal<=0?'<span class="ok">Fully paid</span>':'<span class="bad">Balance '+rs(bal)+'</span>')+'</div></div></div>';
+    if(open==k){
+      h+='<div class="pn">';
+      i.pay.forEach(function(p,j){h+='<div class="pay"><span>'+esc(p.d)+' · '+esc(p.by)+'</span><span><b>'+rs(p.m)+'</b></span><button data-dp="'+k+','+j+'">×</button></div>'});
+      if(!i.pay.length)h+='<div class="mute">No payments yet.</div>';
+      h+='<div class="row" style="margin-top:8px"><input id="pm'+k+'" type="number" inputmode="numeric" placeholder="Payment Rs." value="'+(bal>0?bal:'')+'"><select id="pb'+k+'">'+opts()+'</select></div>'
+        +'<div class="row"><button data-ap="'+k+'">Add payment</button><button class="l" data-del="'+k+'">Delete expense</button></div></div>';
+    }
+    h+='</div>';
+  });
+  $('list').innerHTML=h||'<div class="mute">No expenses yet. Add one above.</div>';
+  var ch='';Object.keys(cc).sort(function(a,b){return cc[b]-cc[a]}).forEach(function(c){ch+='<div class="cat"><span>'+esc(c)+'</span><span><b>'+rs(cc[c])+'</b> <span class="pill">paid '+rs(cp[c])+'</span></span></div>'});
+  $('cats').innerHTML=ch||'<div class="mute">Nothing yet.</div>';
+}
+function addPayer(){var p=(prompt('Name (e.g. Groom\'s father, Joint account)')||'').trim();if(p&&D.payers.indexOf(p)<0){D.payers.push(p);save();render()}}
+$('budget').oninput=function(){D.budget=+this.value||0;
+  var c=0;D.items.forEach(function(i){c+=i.a});$('left').textContent=rs(D.budget-c);$('pb').style.width=D.budget?Math.min(100,c/D.budget*100)+'%':'0'};
+$('budget').onchange=function(){save()};
+$('add').onclick=function(){
+  var n=$('name').value.trim(),a=+$('amt').value,v=+$('adv').value||0;
+  if(!n||!a){alert('Enter a name and a total price');return}
+  if(v>a){alert('Advance is more than the total price');return}
+  var it={n:n,a:a,s:$('side').value,c:$('cat').value,pay:[]};
+  if(v>0)it.pay.push({m:v,by:$('advby').value,d:today()});
+  D.items.push(it);$('name').value='';$('amt').value='';$('adv').value='';save();render();
+};
+$('newcat').onclick=function(){var c=(prompt('New category name')||'').trim();if(c&&D.cats.indexOf(c)<0){D.cats.push(c);save();render();$('cat').value=c}};
+$('who').onclick=function(e){if(e.target.id=='newpay')addPayer()};
+$('list').onclick=function(e){
+  var a=e.target.closest('[data-t],[data-ap],[data-dp],[data-del]');if(!a)return;
+  if(a.dataset.t!==undefined){var k=+a.dataset.t;open=open==k?-1:k}
+  else if(a.dataset.ap!==undefined){
+    var k=+a.dataset.ap,m=+$('pm'+k).value;
+    if(!m||m<=0){alert('Enter the payment amount');return}
+    var it=D.items[k];if(paidOf(it)+m>it.a&&!confirm('This is more than the balance. Add anyway?'))return;
+    it.pay.push({m:m,by:$('pb'+k).value,d:today()});
+  }
+  else if(a.dataset.dp!==undefined){var q=a.dataset.dp.split(',');if(!confirm('Remove this payment?'))return;D.items[+q[0]].pay.splice(+q[1],1)}
+  else if(a.dataset.del!==undefined){if(!confirm('Delete this whole expense?'))return;D.items.splice(+a.dataset.del,1);open=-1}
+  save();render();
+};
+$('tabs').onclick=function(e){var f=e.target.getAttribute('data-f');if(!f)return;filter=f;open=-1;
+  [].forEach.call($('tabs').children,function(b){b.className=b.getAttribute('data-f')==f?'on':''});render()};
+var FB={apiKey:"AIzaSyDyheHoWIHWYx3q1RiTdSfrt67JMsbaDP0",authDomain:"wedding-budget-db75c.firebaseapp.com",projectId:"wedding-budget-db75c",storageBucket:"wedding-budget-db75c.firebasestorage.app",messagingSenderId:"132408282224",appId:"1:132408282224:web:d9761b7eb2e7613403b8b5"};
+var db=null,auth=null,unsub=null,DOC='wedding/data';
+try{firebase.initializeApp(FB);auth=firebase.auth();db=firebase.firestore();db.enablePersistence({synchronizeTabs:true}).catch(function(){})}catch(e){}
+function save(){
+  if(!db||!auth||!auth.currentUser)return;
+  db.doc(DOC).set(JSON.parse(JSON.stringify(D))).catch(function(e){alert('Save failed: '+e.message)});
+}
+function gate(user){
+  var on=!!user;
+  $('login').style.display=on?'none':'block';$('app').style.display=on?'block':'none';$('me').style.display=on?'block':'none';
+  if(unsub){unsub();unsub=null}
+  if(!on)return;
+  var n=user.email.split('@')[0];$('mename').textContent='Logged in as '+n.charAt(0).toUpperCase()+n.slice(1);
+  unsub=db.doc(DOC).onSnapshot(function(sn){
+    if(sn.metadata.hasPendingWrites)return;
+    if(sn.exists){var d=sn.data();D.budget=d.budget||0;D.cats=d.cats||D.cats;D.payers=d.payers||D.payers;D.items=(d.items||[]).map(function(i){i.pay=i.pay||[];return i})}
+    render();
+  },function(e){alert('Cannot load data: '+e.message)});
+}
+$('lb').onclick=function(){
+  var u=$('lu').value.trim().toLowerCase(),p=$('lp').value;
+  if(!auth){$('le').textContent='Firebase is not set up yet (see config at the top of the script)';return}
+  auth.signInWithEmailAndPassword(u+'@dewmihashan.com',p).then(function(){$('le').textContent='';$('lp').value=''})
+    .catch(function(){$('le').textContent='Wrong user name or password'});
+};
+$('lp').onkeydown=function(e){if(e.key=='Enter')$('lb').onclick()};
+$('logout').onclick=function(){if(auth)auth.signOut()};
+if(auth)auth.onAuthStateChanged(gate);else gate(null);
+</script>
+</body>
+</html>
