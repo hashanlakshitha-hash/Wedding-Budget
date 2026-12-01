@@ -31,6 +31,7 @@ button.l{background:#fff;color:var(--ink);border:1px solid var(--line);font-weig
 .pay{display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:14px}
 .pay button{width:32px;padding:2px;background:none;color:var(--mute);font-size:18px}
 .cat,.who{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}
+.acc{padding:10px 0;border-bottom:1px solid var(--line)}.acc:last-of-type{border:0}
 </style>
 </head>
 <body>
@@ -59,7 +60,7 @@ button.l{background:#fff;color:var(--ink);border:1px solid var(--line);font-weig
   <div style="background:var(--s)">Shared<b id="ts">0</b></div>
 </div>
 
-<h2>Who has paid</h2>
+<h2>Accounts</h2>
 <div class="card"><div id="who"></div></div>
 
 <h2>Add expense</h2>
@@ -88,7 +89,8 @@ button.l{background:#fff;color:var(--ink);border:1px solid var(--line);font-weig
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 var COL={g:'#1f5f6b',b:'#b23a63',s:'#7a6a2f'},SN={g:'Groom side',b:'Bride side',s:'Shared'};
-var D={budget:0,cats:['Hotel','Groom clothes','Bride clothes','Jewellery','Photography','Food & drinks','Transport','Others'],payers:['Groom','Bride',"Groom's family","Bride's family"],funds:{},items:[]};
+var D={budget:0,cats:['Hotel','Groom clothes','Bride clothes','Jewellery','Photography','Food & drinks','Transport','Others'],payers:['Groom','Bride'],dep:[],items:[]};
+var openAcc='';
 var filter='all',open=-1;
 function today(){return new Date().toISOString().slice(0,10)}
 function $(i){return document.getElementById(i)}
@@ -96,10 +98,10 @@ function rs(n){return Number(n).toLocaleString('en-LK')}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function paidOf(i){return i.pay.reduce(function(t,p){return t+p.m},0)}
 function paidBy(p){var t=0;D.items.forEach(function(i){i.pay.forEach(function(x){if(x.by==p)t+=x.m})});return t}
-function hasFunds(p){return D.funds&&D.funds[p]!=null}
-function fleft(p){return(D.funds[p]||0)-paidBy(p)}
-function opts(){return D.payers.map(function(p){return'<option value="'+esc(p)+'">'+esc(p)+(hasFunds(p)?' (left '+rs(fleft(p))+')':'')+'</option>'}).join('')}
-function lowFunds(p,m){return hasFunds(p)&&m>fleft(p)&&!confirm(p+' only has Rs. '+rs(fleft(p))+' left. Add this payment anyway?')}
+function depOf(p){var t=0;D.dep.forEach(function(x){if(x.by==p)t+=x.m});return t}
+function bal(p){return depOf(p)-paidBy(p)}
+function opts(){return D.payers.map(function(p){return'<option value="'+esc(p)+'">'+esc(p)+(depOf(p)?' (balance '+rs(bal(p))+')':'')+'</option>'}).join('')}
+function lowFunds(p,m){return depOf(p)>0&&m>bal(p)&&!confirm(p+' account balance is only Rs. '+rs(bal(p))+'. Add this payment anyway?')}
 function render(){
   $('budget').value=D.budget||'';
   var cost=0,paid=0,t={g:0,b:0,s:0},cc={},cp={},by={};
@@ -113,8 +115,24 @@ function render(){
   $('paid').textContent=rs(paid);$('due').textContent=rs(cost-paid);
   $('pb').style.width=D.budget?Math.min(100,cost/D.budget*100)+'%':'0';$('pb').style.background=left<0?'var(--bad)':'var(--gold)';
   $('tg').textContent=rs(t.g);$('tb').textContent=rs(t.b);$('ts').textContent=rs(t.s);
-  var w='';Object.keys(by).forEach(function(p){var f=hasFunds(p),l=f?fleft(p):0;w+='<div class="who" data-fp="'+esc(p)+'" style="cursor:pointer"><span>'+esc(p)+'<div class="pill">'+(f?'Has '+rs(D.funds[p]):'Tap to set money available')+'</div></span><span style="text-align:right"><b>'+rs(by[p])+'</b> <span class="pill">paid</span>'+(f?'<div class="pill '+(l<0?'bad':'ok')+'">Left '+rs(l)+'</div>':'')+'</span></div>'});
-  $('who').innerHTML=w+'<button class="l" id="newpay" style="margin-top:8px">+ Add person / account</button>';
+  var names=D.payers.slice();D.items.forEach(function(i){i.pay.forEach(function(x){if(names.indexOf(x.by)<0)names.push(x.by)})});
+  var w='';
+  names.forEach(function(p){
+    var dp=depOf(p),sp=paidBy(p),bl=dp-sp,pe=esc(p);
+    w+='<div class="acc"><div class="who" style="border:0;padding:0 0 4px"><b>'+pe+' account</b><b class="'+(bl<0?'bad':'ok')+'">Balance '+rs(bl)+'</b></div><div class="pill">Money added '+rs(dp)+' · Spent '+rs(sp)+'</div>'
+     +'<div class="row" style="margin:8px 0 0"><button data-am="'+pe+'">+ Add money</button><button class="l" data-ad="'+pe+'">'+(openAcc==p?'Hide details':'Details')+'</button></div>';
+    if(openAcc==p){
+      w+='<div class="pn"><div class="mute"><b>Money added</b></div>';var any=false;
+      D.dep.forEach(function(x,k){if(x.by==p){any=true;w+='<div class="pay"><span>'+esc(x.d)+'</span><b>+ '+rs(x.m)+'</b><button data-dd="'+k+'">×</button></div>'}});
+      if(!any)w+='<div class="mute">Nothing added yet.</div>';
+      w+='<div class="mute" style="margin-top:8px"><b>Spent on</b></div>';any=false;
+      D.items.forEach(function(it){it.pay.forEach(function(x){if(x.by==p){any=true;w+='<div class="pay"><span>'+esc(it.n)+' <span class="pill">'+esc(it.c)+' · '+esc(x.d)+'</span></span><b>- '+rs(x.m)+'</b></div>'}})});
+      if(!any)w+='<div class="mute">Nothing paid yet.</div>';
+      w+='</div>';
+    }
+    w+='</div>';
+  });
+  $('who').innerHTML=w+'<button class="l" id="newpay" style="margin-top:8px">+ Add account</button>';
   var ca=$('cat').value,ba=$('advby').value;
   $('cat').innerHTML=D.cats.map(function(c){return'<option>'+esc(c)+'</option>'}).join('');if(ca)$('cat').value=ca;
   $('advby').innerHTML=opts();if(ba)$('advby').value=ba;
@@ -152,11 +170,14 @@ $('add').onclick=function(){
 $('newcat').onclick=function(){var c=(prompt('New category name')||'').trim();if(c&&D.cats.indexOf(c)<0){D.cats.push(c);save();render();$('cat').value=c}};
 $('who').onclick=function(e){
   if(e.target.id=='newpay'){addPayer();return}
-  var r=e.target.closest('[data-fp]');if(!r)return;var p=r.getAttribute('data-fp');
-  var v=prompt('Money '+p+' has for the wedding (Rs.)\nLeave empty to remove',hasFunds(p)?D.funds[p]:'');
-  if(v===null)return;v=v.trim();
-  if(v==='')delete D.funds[p];else if(!isNaN(+v)&&+v>=0)D.funds[p]=+v;else{alert('Enter a number');return}
-  save();render();
+  var t=e.target.closest('[data-am],[data-ad],[data-dd]');if(!t)return;
+  if(t.dataset.am!==undefined){
+    var p=t.dataset.am,v=prompt('Add money to the '+p+' account (Rs.)');if(v===null)return;v=+v;
+    if(!(v>0)){alert('Enter an amount');return}
+    D.dep.push({by:p,m:v,d:today()});save();
+  }else if(t.dataset.ad!==undefined){openAcc=openAcc==t.dataset.ad?'':t.dataset.ad}
+  else{if(!confirm('Remove this deposit?'))return;D.dep.splice(+t.dataset.dd,1);save()}
+  render();
 };
 $('list').onclick=function(e){
   var a=e.target.closest('[data-t],[data-ap],[data-dp],[data-del]');if(!a)return;
@@ -189,7 +210,7 @@ function gate(user){
   var n=user.email.split('@')[0];$('mename').textContent='Logged in as '+n.charAt(0).toUpperCase()+n.slice(1);
   unsub=db.doc(DOC).onSnapshot(function(sn){
     if(sn.metadata.hasPendingWrites)return;
-    if(sn.exists){var d=sn.data();D.budget=d.budget||0;D.cats=d.cats||D.cats;D.payers=d.payers||D.payers;D.funds=d.funds||{};D.items=(d.items||[]).map(function(i){i.pay=i.pay||[];return i})}
+    if(sn.exists){var d=sn.data();D.budget=d.budget||0;D.cats=d.cats||D.cats;D.payers=d.payers||D.payers;D.dep=d.dep||[];D.items=(d.items||[]).map(function(i){i.pay=i.pay||[];return i})}
     render();
   },function(e){alert('Cannot load data: '+e.message)});
 }
