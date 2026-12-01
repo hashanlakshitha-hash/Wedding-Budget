@@ -45,11 +45,8 @@ button.l{background:#fff;color:var(--ink);border:1px solid var(--line);font-weig
 <div id="app" style="display:none"><div class="cols"><div>
 
 <div class="card">
-  <div class="mute">Total budget (Rs.)</div>
-  <input id="budget" type="number" inputmode="numeric" placeholder="e.g. 2000000">
-  <div class="bar"><i id="pb"></i></div>
-  <div class="row"><div><div class="mute">Total cost</div><div class="big" id="cost">0</div></div>
-  <div><div class="mute">Budget left</div><div class="big" id="left">0</div></div></div>
+  <div class="mute">Total cost (Rs.)</div>
+  <div class="big" id="cost" style="font-size:34px;margin-bottom:8px">0</div>
   <div class="row"><div><div class="mute">Paid so far</div><div class="big ok" id="paid">0</div></div>
   <div><div class="mute">Still to pay</div><div class="big bad" id="due">0</div></div></div>
 </div>
@@ -103,19 +100,16 @@ function bal(p){return depOf(p)-paidBy(p)}
 function opts(){return D.payers.map(function(p){return'<option value="'+esc(p)+'">'+esc(p)+(depOf(p)?' (balance '+rs(bal(p))+')':'')+'</option>'}).join('')}
 function lowFunds(p,m){return depOf(p)>0&&m>bal(p)&&!confirm(p+' account balance is only Rs. '+rs(bal(p))+'. Add this payment anyway?')}
 function render(){
-  $('budget').value=D.budget||'';
   var cost=0,paid=0,t={g:0,b:0,s:0},cc={},cp={},by={};
   D.payers.forEach(function(p){by[p]=0});
   D.items.forEach(function(i){
     var pd=paidOf(i);cost+=i.a;paid+=pd;t[i.s]+=i.a;cc[i.c]=(cc[i.c]||0)+i.a;cp[i.c]=(cp[i.c]||0)+pd;
     i.pay.forEach(function(p){by[p.by]=(by[p.by]||0)+p.m});
   });
-  var left=D.budget-cost;
-  $('cost').textContent=rs(cost);$('left').textContent=rs(left);$('left').className='big'+(left<0?' bad':'');
+  $('cost').textContent=rs(cost);
   $('paid').textContent=rs(paid);$('due').textContent=rs(cost-paid);
-  $('pb').style.width=D.budget?Math.min(100,cost/D.budget*100)+'%':'0';$('pb').style.background=left<0?'var(--bad)':'var(--gold)';
   $('tg').textContent=rs(t.g);$('tb').textContent=rs(t.b);$('ts').textContent=rs(t.s);
-  var names=D.payers.slice();D.items.forEach(function(i){i.pay.forEach(function(x){if(names.indexOf(x.by)<0)names.push(x.by)})});
+  var names=['Groom','Bride'];
   var w='';
   names.forEach(function(p){
     var dp=depOf(p),sp=paidBy(p),bl=dp-sp,pe=esc(p);
@@ -132,7 +126,7 @@ function render(){
     }
     w+='</div>';
   });
-  $('who').innerHTML=w+'<button class="l" id="newpay" style="margin-top:8px">+ Add account</button>';
+  $('who').innerHTML=w;
   var ca=$('cat').value,ba=$('advby').value;
   $('cat').innerHTML=D.cats.map(function(c){return'<option>'+esc(c)+'</option>'}).join('');if(ca)$('cat').value=ca;
   $('advby').innerHTML=opts();if(ba)$('advby').value=ba;
@@ -154,10 +148,6 @@ function render(){
   var ch='';Object.keys(cc).sort(function(a,b){return cc[b]-cc[a]}).forEach(function(c){ch+='<div class="cat"><span>'+esc(c)+'</span><span><b>'+rs(cc[c])+'</b> <span class="pill">paid '+rs(cp[c])+'</span></span></div>'});
   $('cats').innerHTML=ch||'<div class="mute">Nothing yet.</div>';
 }
-function addPayer(){var p=(prompt('Name (e.g. Groom\'s father, Joint account)')||'').trim();if(p&&D.payers.indexOf(p)<0){D.payers.push(p);save();render()}}
-$('budget').oninput=function(){D.budget=+this.value||0;
-  var c=0;D.items.forEach(function(i){c+=i.a});$('left').textContent=rs(D.budget-c);$('pb').style.width=D.budget?Math.min(100,c/D.budget*100)+'%':'0'};
-$('budget').onchange=function(){save()};
 $('add').onclick=function(){
   var n=$('name').value.trim(),a=+$('amt').value,v=+$('adv').value||0;
   if(!n||!a){alert('Enter a name and a total price');return}
@@ -169,7 +159,6 @@ $('add').onclick=function(){
 };
 $('newcat').onclick=function(){var c=(prompt('New category name')||'').trim();if(c&&D.cats.indexOf(c)<0){D.cats.push(c);save();render();$('cat').value=c}};
 $('who').onclick=function(e){
-  if(e.target.id=='newpay'){addPayer();return}
   var t=e.target.closest('[data-am],[data-ad],[data-dd]');if(!t)return;
   if(t.dataset.am!==undefined){
     var p=t.dataset.am,v=prompt('Add money to the '+p+' account (Rs.)');if(v===null)return;v=+v;
@@ -210,7 +199,7 @@ function gate(user){
   var n=user.email.split('@')[0];$('mename').textContent='Logged in as '+n.charAt(0).toUpperCase()+n.slice(1);
   unsub=db.doc(DOC).onSnapshot(function(sn){
     if(sn.metadata.hasPendingWrites)return;
-    if(sn.exists){var d=sn.data();D.budget=d.budget||0;D.cats=d.cats||D.cats;D.payers=d.payers||D.payers;D.dep=d.dep||[];D.items=(d.items||[]).map(function(i){i.pay=i.pay||[];return i})}
+    if(sn.exists){var d=sn.data();D.budget=d.budget||0;D.cats=d.cats||D.cats;D.payers=['Groom','Bride'];D.dep=(d.dep||[]).map(function(x){if(x.by!='Groom'&&x.by!='Bride')x.by=/bride/i.test(x.by)?'Bride':'Groom';return x});D.items=(d.items||[]).map(function(i){i.pay=(i.pay||[]).map(function(x){if(x.by!='Groom'&&x.by!='Bride')x.by=/bride/i.test(x.by)?'Bride':'Groom';return x});return i})}
     render();
   },function(e){alert('Cannot load data: '+e.message)});
 }
