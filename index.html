@@ -87,7 +87,7 @@ button.l{background:#fff;color:var(--ink);border:1px solid var(--line);font-weig
 <script>
 var COL={g:'#1f5f6b',b:'#b23a63',s:'#7a6a2f'},SN={g:'Groom side',b:'Bride side',s:'Shared'};
 var D={budget:0,cats:['Hotel','Groom clothes','Bride clothes','Jewellery','Photography','Food & drinks','Transport','Others'],payers:['Groom','Bride'],dep:[],items:[]};
-var openAcc='';
+var openAcc='',ee=-1,ep='',ed=-1;
 var filter='all',open=-1;
 function today(){return new Date().toISOString().slice(0,10)}
 function $(i){return document.getElementById(i)}
@@ -97,7 +97,7 @@ function paidOf(i){return i.pay.reduce(function(t,p){return t+p.m},0)}
 function paidBy(p){var t=0;D.items.forEach(function(i){i.pay.forEach(function(x){if(x.by==p)t+=x.m})});return t}
 function depOf(p){var t=0;D.dep.forEach(function(x){if(x.by==p)t+=x.m});return t}
 function bal(p){return depOf(p)-paidBy(p)}
-function opts(){return D.payers.map(function(p){return'<option value="'+esc(p)+'">'+esc(p)+(depOf(p)?' (balance '+rs(bal(p))+')':'')+'</option>'}).join('')}
+function opts(sel){return D.payers.map(function(p){return'<option value="'+esc(p)+'"'+(p==sel?' selected':'')+'>'+esc(p)+(depOf(p)?' (balance '+rs(bal(p))+')':'')+'</option>'}).join('')}
 function lowFunds(p,m){return depOf(p)>0&&m>bal(p)&&!confirm(p+' account balance is only Rs. '+rs(bal(p))+'. Add this payment anyway?')}
 function render(){
   var cost=0,paid=0,t={g:0,b:0,s:0},cc={},cp={},by={};
@@ -113,13 +113,18 @@ function render(){
   var w='';
   names.forEach(function(p){
     var dp=depOf(p),sp=paidBy(p),bl=dp-sp,pe=esc(p);
-    w+='<div class="acc"><div class="who" style="border:0;padding:0 0 4px"><b>'+pe+' account</b><b class="'+(bl<0?'bad':'ok')+'">Balance '+rs(bl)+'</b></div><div class="pill">Money added '+rs(dp)+' · Spent '+rs(sp)+'</div>'
-     +'<div class="row" style="margin:8px 0 0"><button data-am="'+pe+'">+ Add money</button><button class="l" data-ad="'+pe+'">'+(openAcc==p?'Hide details':'Details')+'</button></div>';
+    var bx='background:var(--bg);color:var(--ink);text-align:center';
+    w+='<div class="acc"><div style="font-size:18px;margin-bottom:8px"><b>'+pe+' account</b></div>'
+     +'<div class="three"><div style="'+bx+'"><span class="pill">Put in</span><b>'+rs(dp)+'</b></div><div style="'+bx+'"><span class="pill">Spent</span><b>'+rs(sp)+'</b></div><div style="'+bx+'"><span class="pill">Left</span><b class="'+(bl<0?'bad':'ok')+'">'+rs(bl)+'</b></div></div>'
+     +'<div class="mute" style="margin-top:10px"><b>Money put in</b></div>';
+    var any=false;
+    D.dep.forEach(function(x,k){if(x.by==p){any=true;
+      if(ed==k)w+='<div class="row" style="margin:6px 0"><input id="edm" type="number" inputmode="numeric" value="'+x.m+'"><select id="edb">'+opts(x.by)+'</select></div><div class="row"><button data-sd="'+k+'">Save</button><button class="l" data-cd="1">Cancel</button></div>';
+      else w+='<div class="pay"><span>'+esc(x.d)+'</span><span><b>+ '+rs(x.m)+'</b> <button data-de="'+k+'" style="display:inline">✎</button><button data-dd="'+k+'" style="display:inline">×</button></span></div>'}});
+    if(!any)w+='<div class="mute">Nothing put in yet.</div>';
+    w+='<div class="row" style="margin:8px 0 0"><button data-am="'+pe+'">+ Add money</button><button class="l" data-ad="'+pe+'">'+(openAcc==p?'Hide spent list':'What was paid')+'</button></div>';
     if(openAcc==p){
-      w+='<div class="pn"><div class="mute"><b>Money added</b></div>';var any=false;
-      D.dep.forEach(function(x,k){if(x.by==p){any=true;w+='<div class="pay"><span>'+esc(x.d)+'</span><b>+ '+rs(x.m)+'</b><button data-dd="'+k+'">×</button></div>'}});
-      if(!any)w+='<div class="mute">Nothing added yet.</div>';
-      w+='<div class="mute" style="margin-top:8px"><b>Spent on</b></div>';any=false;
+      w+='<div class="pn"><div class="mute"><b>Paid from this account</b></div>';any=false;
       D.items.forEach(function(it){it.pay.forEach(function(x){if(x.by==p){any=true;w+='<div class="pay"><span>'+esc(it.n)+' <span class="pill">'+esc(it.c)+' · '+esc(x.d)+'</span></span><b>- '+rs(x.m)+'</b></div>'}})});
       if(!any)w+='<div class="mute">Nothing paid yet.</div>';
       w+='</div>';
@@ -137,10 +142,20 @@ function render(){
     h+='<div class="it"><div class="hd" data-t="'+k+'"><span class="dot" style="background:'+COL[i.s]+'"></span><div class="t"><div>'+esc(i.n)+'</div><div class="pill">'+SN[i.s]+' · '+esc(i.c)+'</div></div><div class="r"><b>'+rs(i.a)+'</b><div class="pill">Paid '+rs(pd)+' · '+(bal<=0?'<span class="ok">Fully paid</span>':'<span class="bad">Balance '+rs(bal)+'</span>')+'</div></div></div>';
     if(open==k){
       h+='<div class="pn">';
-      i.pay.forEach(function(p,j){h+='<div class="pay"><span>'+esc(p.d)+' · '+esc(p.by)+'</span><span><b>'+rs(p.m)+'</b></span><button data-dp="'+k+','+j+'">×</button></div>'});
-      if(!i.pay.length)h+='<div class="mute">No payments yet.</div>';
-      h+='<div class="row" style="margin-top:8px"><input id="pm'+k+'" type="number" inputmode="numeric" placeholder="Payment Rs." value="'+(bal>0?bal:'')+'"><select id="pb'+k+'">'+opts()+'</select></div>'
-        +'<div class="row"><button data-ap="'+k+'">Add payment</button><button class="l" data-del="'+k+'">Delete expense</button></div></div>';
+      if(ee==k){
+        h+='<div class="mute"><b>Edit expense</b></div><input id="een" value="'+esc(i.n)+'" style="margin:6px 0"><div class="row"><input id="eea" type="number" inputmode="numeric" value="'+i.a+'"><select id="ees">'
+          +['g','b','s'].map(function(v){return'<option value="'+v+'"'+(v==i.s?' selected':'')+'>'+SN[v]+'</option>'}).join('')+'</select></div><div class="row"><select id="eec">'
+          +(D.cats.indexOf(i.c)<0?[i.c]:[]).concat(D.cats).map(function(c){return'<option value="'+esc(c)+'"'+(c==i.c?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select></div><div class="row"><button data-se="'+k+'">Save</button><button class="l" data-ce="1">Cancel</button></div>';
+      }else{
+        i.pay.forEach(function(p,j){
+          if(ep==k+','+j)h+='<div class="row" style="margin:6px 0"><input id="epm" type="number" inputmode="numeric" value="'+p.m+'"><select id="epb">'+opts(p.by)+'</select></div><div class="row"><button data-sp="'+k+','+j+'">Save</button><button class="l" data-cp="1">Cancel</button></div>';
+          else h+='<div class="pay"><span>'+esc(p.d)+' · '+esc(p.by)+'</span><span><b>'+rs(p.m)+'</b> <button data-ep="'+k+','+j+'" style="display:inline">✎</button><button data-dp="'+k+','+j+'" style="display:inline">×</button></span></div>';
+        });
+        if(!i.pay.length)h+='<div class="mute">No payments yet.</div>';
+        h+='<div class="row" style="margin-top:8px"><input id="pm'+k+'" type="number" inputmode="numeric" placeholder="Payment Rs." value="'+(bal>0?bal:'')+'"><select id="pb'+k+'">'+opts()+'</select></div>'
+          +'<div class="row"><button data-ap="'+k+'">Add payment</button></div><div class="row"><button class="l" data-ee="'+k+'">Edit expense</button><button class="l" data-del="'+k+'">Delete expense</button></div>';
+      }
+      h+='</div>';
     }
     h+='</div>';
   });
@@ -159,18 +174,35 @@ $('add').onclick=function(){
 };
 $('newcat').onclick=function(){var c=(prompt('New category name')||'').trim();if(c&&D.cats.indexOf(c)<0){D.cats.push(c);save();render();$('cat').value=c}};
 $('who').onclick=function(e){
-  var t=e.target.closest('[data-am],[data-ad],[data-dd]');if(!t)return;
-  if(t.dataset.am!==undefined){
-    var p=t.dataset.am,v=prompt('Add money to the '+p+' account (Rs.)');if(v===null)return;v=+v;
+  var t=e.target.closest('[data-am],[data-ad],[data-dd],[data-de],[data-sd],[data-cd]');if(!t)return;var d=t.dataset;
+  if(d.am!==undefined){
+    var v=prompt('Add money to the '+d.am+' account (Rs.)');if(v===null)return;v=+v;
     if(!(v>0)){alert('Enter an amount');return}
-    D.dep.push({by:p,m:v,d:today()});save();
-  }else if(t.dataset.ad!==undefined){openAcc=openAcc==t.dataset.ad?'':t.dataset.ad}
-  else{if(!confirm('Remove this deposit?'))return;D.dep.splice(+t.dataset.dd,1);save()}
+    D.dep.push({by:d.am,m:v,d:today()});save();
+  }else if(d.ad!==undefined){openAcc=openAcc==d.ad?'':d.ad;ed=-1}
+  else if(d.de!==undefined){ed=+d.de}
+  else if(d.cd!==undefined){ed=-1}
+  else if(d.sd!==undefined){var m=+$('edm').value;if(!(m>0)){alert('Enter an amount');return}
+    var x=D.dep[+d.sd];x.m=m;x.by=$('edb').value;ed=-1;openAcc=x.by;save()}
+  else{if(!confirm('Remove this deposit?'))return;D.dep.splice(+d.dd,1);save()}
   render();
 };
 $('list').onclick=function(e){
-  var a=e.target.closest('[data-t],[data-ap],[data-dp],[data-del]');if(!a)return;
-  if(a.dataset.t!==undefined){var k=+a.dataset.t;open=open==k?-1:k}
+  var a=e.target.closest('[data-t],[data-ap],[data-dp],[data-del],[data-ee],[data-se],[data-ce],[data-ep],[data-sp],[data-cp]');if(!a)return;
+  if(a.dataset.t!==undefined){var k=+a.dataset.t;open=open==k?-1:k;ee=-1;ep=''}
+  else if(a.dataset.ee!==undefined){ee=+a.dataset.ee}
+  else if(a.dataset.ce!==undefined){ee=-1}
+  else if(a.dataset.se!==undefined){
+    var it=D.items[+a.dataset.se],n=$('een').value.trim(),am=+$('eea').value;
+    if(!n||!(am>0)){alert('Enter a name and a total price');return}
+    if(am<paidOf(it)&&!confirm('Total price is less than the Rs. '+rs(paidOf(it))+' already paid. Save anyway?'))return;
+    it.n=n;it.a=am;it.s=$('ees').value;it.c=$('eec').value;ee=-1;
+  }
+  else if(a.dataset.ep!==undefined){ep=a.dataset.ep}
+  else if(a.dataset.cp!==undefined){ep=''}
+  else if(a.dataset.sp!==undefined){var q=a.dataset.sp.split(','),m=+$('epm').value;
+    if(!(m>0)){alert('Enter an amount');return}
+    var x=D.items[+q[0]].pay[+q[1]];x.m=m;x.by=$('epb').value;ep=''}
   else if(a.dataset.ap!==undefined){
     var k=+a.dataset.ap,m=+$('pm'+k).value;
     if(!m||m<=0){alert('Enter the payment amount');return}
@@ -182,7 +214,7 @@ $('list').onclick=function(e){
   else if(a.dataset.del!==undefined){if(!confirm('Delete this whole expense?'))return;D.items.splice(+a.dataset.del,1);open=-1}
   save();render();
 };
-$('tabs').onclick=function(e){var f=e.target.getAttribute('data-f');if(!f)return;filter=f;open=-1;
+$('tabs').onclick=function(e){var f=e.target.getAttribute('data-f');if(!f)return;filter=f;open=-1;ee=-1;ep='';
   [].forEach.call($('tabs').children,function(b){b.className=b.getAttribute('data-f')==f?'on':''});render()};
 var FB={apiKey:"AIzaSyDyheHoWIHWYx3q1RiTdSfrt67JMsbaDP0",authDomain:"wedding-budget-db75c.firebaseapp.com",projectId:"wedding-budget-db75c",storageBucket:"wedding-budget-db75c.firebasestorage.app",messagingSenderId:"132408282224",appId:"1:132408282224:web:d9761b7eb2e7613403b8b5"};
 var db=null,auth=null,unsub=null,DOC='wedding/data';
